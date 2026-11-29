@@ -37,14 +37,89 @@ export class Renderer {
   }
 
   drawBackground(ctx, state) {
+    // Warm charcoal base, slightly lighter toward the middle so the arena
+    // reads as a lit foundry hall instead of a black void.
     const g = ctx.createLinearGradient(0, 0, 0, this.h);
-    g.addColorStop(0, '#241a13');
+    g.addColorStop(0, '#2a1d12');
+    g.addColorStop(0.35, '#241811');
     g.addColorStop(0.55, '#1a1512');
     g.addColorStop(1, '#120d0a');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, this.w, this.h);
+    // Broad ambient orange-gold glow filling the middle of the arena.
+    const mg = ctx.createRadialGradient(640, 340, 40, 640, 340, 520);
+    mg.addColorStop(0, 'rgba(255,122,0,0.20)');
+    mg.addColorStop(0.55, 'rgba(255,122,0,0.08)');
+    mg.addColorStop(1, 'rgba(255,122,0,0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(0, 0, this.w, this.h);
+    // Heat rising off the lava: a warm wash over the lower middle.
+    const lg = ctx.createRadialGradient(640, 600, 20, 640, 600, 430);
+    lg.addColorStop(0, 'rgba(255,122,0,0.22)');
+    lg.addColorStop(1, 'rgba(255,122,0,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(140, 140, 1000, 580);
+    // ---- Industrial forge silhouette layer (behind gameplay) ----
+    // Great furnace arch, centred: a dark iron arch with a glowing rim
+    // and a hot interior wash — the focal structure of the hall.
+    ctx.fillStyle = '#20160f';
+    ctx.beginPath();
+    ctx.moveTo(430, 340);
+    ctx.lineTo(430, 150);
+    ctx.quadraticCurveTo(430, 60, 640, 60);
+    ctx.quadraticCurveTo(850, 60, 850, 150);
+    ctx.lineTo(850, 340);
+    ctx.lineTo(800, 340);
+    ctx.lineTo(800, 160);
+    ctx.quadraticCurveTo(800, 108, 640, 108);
+    ctx.quadraticCurveTo(480, 108, 480, 160);
+    ctx.lineTo(480, 340);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,176,32,0.38)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    const ag = ctx.createRadialGradient(640, 200, 10, 640, 200, 260);
+    ag.addColorStop(0, 'rgba(255,122,0,0.28)');
+    ag.addColorStop(1, 'rgba(255,122,0,0)');
+    ctx.fillStyle = ag;
+    ctx.fillRect(430, 60, 420, 280);
+    // Furnace mouth: the glowing slot at the top of the arch.
+    ctx.fillStyle = '#3a2a16';
+    ctx.fillRect(560, 54, 160, 34);
+    ctx.fillStyle = '#ff7a00';
+    ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 24;
+    ctx.fillRect(576, 66, 128, 12);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#3a332c';
+    ctx.fillRect(556, 54, 8, 40); ctx.fillRect(716, 54, 8, 40);
+    // Flue chimneys flanking the arch: dark stacks with a hot rim on
+    // their inner edge and a glowing vent slit near the top.
+    for (const cx of [392, 888]) {
+      ctx.fillStyle = '#1c140f';
+      ctx.fillRect(cx - 22, 96, 44, 260);
+      ctx.fillStyle = 'rgba(255,176,32,0.30)';
+      ctx.fillRect(cx + (cx < 640 ? 18 : -22), 96, 4, 260);
+      ctx.fillStyle = '#ff7a00';
+      ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 12;
+      ctx.fillRect(cx - 12, 116, 24, 5);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,176,32,0.55)';
+      for (let y = 170; y < 340; y += 42) {
+        ctx.beginPath(); ctx.arc(cx, y, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // Cross-beam girder spanning the hall below the top bar.
+    ctx.fillStyle = '#221a13';
+    ctx.fillRect(0, 128, this.w, 16);
+    ctx.fillStyle = 'rgba(255,176,32,0.28)';
+    ctx.fillRect(0, 128, this.w, 2);
+    ctx.fillStyle = 'rgba(255,176,32,0.5)';
+    for (let x = 40; x < this.w; x += 80) {
+      ctx.beginPath(); ctx.arc(x, 136, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
     // Brick courses on the back wall.
-    ctx.strokeStyle = 'rgba(255,176,32,0.05)';
+    ctx.strokeStyle = 'rgba(255,176,32,0.07)';
     ctx.lineWidth = 1;
     for (let y = 90; y < 660; y += 46) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.w, y); ctx.stroke();
@@ -55,41 +130,85 @@ export class Renderer {
       }
     }
     // Furnace glow at the top centre.
-    const fg = ctx.createRadialGradient(640, 60, 10, 640, 60, 260);
-    fg.addColorStop(0, 'rgba(255,122,0,0.35)');
+    const fg = ctx.createRadialGradient(640, 60, 10, 640, 60, 320);
+    fg.addColorStop(0, 'rgba(255,122,0,0.5)');
     fg.addColorStop(1, 'rgba(255,122,0,0)');
     ctx.fillStyle = fg;
     ctx.fillRect(340, 0, 600, 320);
-    // Hanging chains from the top beam.
-    ctx.strokeStyle = '#4a4238';
-    ctx.lineWidth = 4;
-    for (const cx of [200, 1080]) {
-      ctx.beginPath(); ctx.moveTo(cx, 54); ctx.lineTo(cx, 210); ctx.stroke();
+    // Hanging chains: linked rings (not plain lines) from the top beam,
+    // at measured positions that frame — never cross — the centre focal point.
+    const chain = (cx, top, len) => {
+      ctx.strokeStyle = '#4a4238';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top + len); ctx.stroke();
+      ctx.strokeStyle = '#6b5d4a';
+      ctx.lineWidth = 2;
+      for (let y = top + 8; y < top + len; y += 14) {
+        ctx.beginPath(); ctx.ellipse(cx, y, 4, 6, 0, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.fillStyle = '#ffb020';
-      ctx.beginPath(); ctx.arc(cx, 216, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, top + len + 6, 5, 0, Math.PI * 2); ctx.fill();
+    };
+    chain(200, 54, 150);
+    chain(430, 144, 130);
+    chain(850, 144, 130);
+    chain(1080, 54, 150);
+    // Measured embers: a fixed seeded scatter across the mid-arena so the
+    // middle never reads empty, even at 300px. Deterministic — the same
+    // dots every frame and every staged shot.
+    const erng = mulberry32(20261129);
+    for (let i = 0; i < 26; i++) {
+      const ex = 90 + erng() * 1100;
+      const ey = 150 + erng() * 300;
+      const es = 1.5 + erng() * 2;
+      const ec = erng() < 0.55 ? '#ffb020' : erng() < 0.8 ? '#ff7a00' : '#e63b1f';
+      ctx.fillStyle = ec;
+      ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 7;
+      ctx.beginPath(); ctx.arc(ex, ey, es, 0, Math.PI * 2); ctx.fill();
     }
+    ctx.shadowBlur = 0;
+    // A few larger haloed embers as mid-field accents.
+    for (const [hx, hy, hr] of [[330, 260, 9], [950, 280, 9], [640, 420, 11], [180, 380, 8], [1100, 390, 8]]) {
+      const hg = ctx.createRadialGradient(hx, hy, 1, hx, hy, hr);
+      hg.addColorStop(0, 'rgba(255,176,32,0.9)');
+      hg.addColorStop(0.4, 'rgba(255,122,0,0.35)');
+      hg.addColorStop(1, 'rgba(255,122,0,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd97a';
+      ctx.beginPath(); ctx.arc(hx, hy, 2, 0, Math.PI * 2); ctx.fill();
+    }
+    // Ember trails rising off the lava.
+    ctx.fillStyle = '#ffb020';
+    for (const tx of [200, 420, 600]) {
+      for (let k = 0; k < 4; k++) {
+        const ty = 560 - k * 14;
+        ctx.globalAlpha = 0.85 - k * 0.18;
+        ctx.beginPath(); ctx.arc(tx + (k % 2 ? 6 : -6), ty, 2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
     // Wall torches with live flame glow.
     for (const tx of [320, 960]) {
       ctx.fillStyle = '#3a332c';
       ctx.fillRect(tx - 4, 200, 8, 26);
-      const tg = ctx.createRadialGradient(tx, 190, 2, tx, 190, 60);
+      const tg = ctx.createRadialGradient(tx, 190, 2, tx, 190, 90);
       tg.addColorStop(0, 'rgba(255,176,32,0.85)');
       tg.addColorStop(0.4, 'rgba(255,122,0,0.35)');
       tg.addColorStop(1, 'rgba(255,122,0,0)');
       ctx.fillStyle = tg;
-      ctx.beginPath(); ctx.arc(tx, 190, 60, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(tx, 190, 90, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffb020';
       ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 18;
       ctx.beginPath(); ctx.ellipse(tx, 188, 8, 13 + Math.sin(this.time * 5 + tx) * 2, 0, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
+      // Warm light pool on the floor below each torch.
+      const pg = ctx.createRadialGradient(tx, 610, 4, tx, 610, 110);
+      pg.addColorStop(0, 'rgba(255,122,0,0.14)');
+      pg.addColorStop(1, 'rgba(255,122,0,0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(tx, 610, 110, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillRect(560, 54, 160, 34);
-    ctx.fillStyle = '#ff7a00';
-    ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 24;
-    ctx.fillRect(576, 66, 128, 12);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#3a332c';
-    ctx.fillRect(556, 54, 8, 40); ctx.fillRect(716, 54, 8, 40);
     // Riveted girders left and right.
     ctx.fillStyle = '#2e2a26';
     ctx.fillRect(0, 54, 26, 666); ctx.fillRect(1254, 54, 26, 666);
