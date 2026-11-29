@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMBERFORGE — Molten Foundry Physics</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; padding: 0; background: #14100d; height: 100%; overflow: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; }
+  #wrap { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+  canvas { display: block; background: #1a1512; }
+  .panel { position: absolute; color: #f5e6c8; user-select: none; }
+  #topbar { top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center;
+    gap: 10px; padding: 0 14px;
+    background: linear-gradient(180deg, rgba(20,14,10,.96), rgba(20,14,10,.78));
+    border-bottom: 2px solid #ffb020; box-sizing: border-box; }
+  #logo { font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #ffb020;
+    text-shadow: 0 0 14px rgba(255,122,0,.8); white-space: nowrap; }
+  #logo small { font-size: 11px; color: #2fb3a6; letter-spacing: 3px; display: block; }
+  .stat { background: #2e2a26; border: 1px solid #5a4632; border-radius: 6px;
+    padding: 4px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .stat b { color: #ffb020; }
+  #challengeCard { background: #2e2a26; border: 1px solid #ffb020; border-radius: 6px;
+    padding: 4px 12px; font-size: 13px; }
+  #challengeCard b { color: #ffb020; font-size: 14px; }
+  #toolbar { left: 12px; bottom: 12px; display: flex; gap: 8px; }
+  .tool { width: 86px; padding: 8px 4px 6px; text-align: center; cursor: pointer;
+    background: #2e2a26; border: 2px solid #5a4632; border-radius: 8px; color: #f5e6c8; }
+  .tool:hover { border-color: #ffb020; }
+  .tool.active { border-color: #ffb020; background: #4a2f10;
+    box-shadow: 0 0 12px rgba(255,176,32,.55); }
+  .tool .ic { font-size: 22px; line-height: 1; }
+  .tool .nm { font-size: 11px; font-weight: 800; letter-spacing: .5px; margin-top: 3px; }
+  .tool .ky { font-size: 10px; color: #c9a86a; }
+  #side { right: 12px; top: 66px; width: 172px; display: flex; flex-direction: column; gap: 8px; }
+  .btn { padding: 9px 10px; text-align: center; cursor: pointer; font-weight: 800; font-size: 13px;
+    background: #2e2a26; color: #f5e6c8; border: 2px solid #5a4632; border-radius: 8px; }
+  .btn:hover { border-color: #ffb020; }
+  .btn.on { border-color: #2fb3a6; color: #7fe8dc; background: #123330; }
+  .btn.gold { background: #ffb020; color: #241300; border-color: #ffd97a; }
+  #stressBox { background: rgba(20,14,10,.92); border: 1px solid #e63b1f; border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; }
+  #stressBox .lbl { font-weight: 900; color: #ff6a4a; letter-spacing: 1px; }
+  #stressBar { height: 12px; background: #3a1710; border-radius: 6px; margin-top: 5px; overflow: hidden; }
+  #stressFill { height: 100%; width: 0%; background: linear-gradient(90deg,#ffb020,#e63b1f); }
+  #hint { left: 12px; top: 66px; max-width: 330px; font-size: 13px; line-height: 1.45;
+    background: rgba(20,14,10,.85); border: 1px solid #5a4632; border-radius: 8px; padding: 9px 12px; }
+  #hint b { color: #ffb020; }
+  #result { left: 0; right: 0; top: 0; bottom: 0; display: none; align-items: center;
+    justify-content: center; background: rgba(10,6,4,.72); z-index: 5; }
+  #resultCard { width: 520px; text-align: center; background: #241a12; border: 3px solid #ffb020;
+    border-radius: 14px; padding: 26px 30px; box-shadow: 0 0 60px rgba(255,122,0,.5); }
+  #resultCard h1 { margin: 0 0 6px; font-size: 40px; color: #ffb020; letter-spacing: 2px;
+    text-shadow: 0 0 18px rgba(255,122,0,.9); }
+  #resultCard .stars { font-size: 34px; color: #ffd97a; letter-spacing: 6px; margin: 6px 0; }
+  #resultCard .row { font-size: 16px; margin: 4px 0; }
+  #resultCard .row b { color: #ffb020; }
+  #resultCard .btn { display: inline-block; margin-top: 14px; padding: 12px 26px; font-size: 16px; }
+  #toast { left: 50%; transform: translateX(-50%); bottom: 96px; padding: 8px 18px; font-size: 15px;
+    font-weight: 800; background: rgba(20,14,10,.92); border: 1px solid #ffb020; border-radius: 20px;
+    display: none; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div id="topbar" class="panel">
+    <div id="logo">EMBERFORGE<small>MOLTEN FOUNDRY PHYSICS</small></div>
+    <div id="challengeCard"><b id="chalName">BRIDGE THE CRUCIBLE</b><br><span id="chalGoal">Bridge the lava gap — roll the ingot into the mold.</span></div>
+    <div class="stat">PARTS <b id="statParts">0 / 12</b></div>
+    <div class="stat">BUDGET <b id="statBudget">$0</b></div>
+    <div class="stat">INGOTS CAST <b id="statCast">0 / 1</b></div>
+    <div class="stat">TIME <b id="statTime">0:00</b></div>
+    <div class="stat">SCORE <b id="statScore">0</b></div>
+  </div>
+
+  <div id="hint" class="panel"><b>HOW TO PLAY:</b> Pick a tool below, then drag on the foundry floor to build.
+  Drop a glowing <b>INGOT</b>, press <b>POUR</b>, and guide it into the mold. Beams snap and
+  <b>BREAK</b> under too much load — watch the STRESS meter. Keys: 1–6 tools, Space pause, S slow-mo.</div>
+
+  <div id="toolbar" class="panel">
+    <div class="tool active" data-tool="beam"><div class="ic">▬</div><div class="nm">BEAM</div><div class="ky">1 · $40</div></div>
+    <div class="tool" data-tool="plate"><div class="ic">▭</div><div class="nm">PLATE</div><div class="ky">2 · $60</div></div>
+    <div class="tool" data-tool="chain"><div class="ic">⛓</div><div class="nm">CHAIN</div><div class="ky">3 · $25</div></div>
+    <div class="tool" data-tool="wheel"><div class="ic">◉</div><div class="nm">WHEEL</div><div class="ky">4 · $50</div></div>
+    <div class="tool" data-tool="ingot"><div class="ic">●</div><div class="nm">INGOT</div><div class="ky">5 · FREE</div></div>
+    <div class="tool" data-tool="eraser"><div class="ic">✕</div><div class="nm">ERASER</div><div class="ky">6 · FREE</div></div>
+  </div>
+
+  <div id="side" class="panel">
+    <div id="stressBox"><div class="lbl">⚠ STRUCTURE STRESS</div><div id="stressBar"><div id="stressFill"></div></div><div id="stressText" style="margin-top:4px">Stable — 0%</div></div>
+    <div class="btn gold" id="btnPour">▶ POUR INGOT</div>
+    <div class="btn" id="btnPause">⏸ PAUSE</div>
+    <div class="btn" id="btnSlow">◐ SLOW-MO</div>
+    <div class="btn" id="btnReset">↺ REBUILD</div>
+    <div class="btn" id="btnNext">NEXT CHALLENGE ›</div>
+  </div>
+
+  <div id="toast" class="panel"></div>
+
+  <div id="result" class="panel">
+    <div id="resultCard">
+      <h1 id="resTitle">CAST COMPLETE!</h1>
+      <div class="stars" id="resStars">★★★</div>
+      <div class="row">Ingots cast: <b id="resCast">1 / 1</b></div>
+      <div class="row">Parts used: <b id="resParts">4</b> · Destruction: <b id="resDestr">0%</b></div>
+      <div class="row">Time: <b id="resTime">0:42</b> · Score: <b id="resScore">1,250</b></div>
+      <div class="btn gold" id="btnNextLevel">NEXT CHALLENGE ›</div>
+    </div>
+  </div>
+</div>
+<script src="vendor/matter.min.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
