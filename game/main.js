@@ -168,6 +168,7 @@ class Emberforge {
       this.particles.update(dt);
     }
     this.renderer.frame(this.state());
+    this.particles.draw(this.renderer.ctx);
     this.ui.update(this.state());
     requestAnimationFrame(this.loop);
   }
@@ -274,7 +275,7 @@ class Emberforge {
       Body.setPosition(ingot, { x: 640, y: 330 });
       Body.setVelocity(ingot, { x: 3.5, y: -1 });
       this.ingots.push(ingot);
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 60; i++) {
         this.particles.burst(560 + rng() * 260, 440 + rng() * 60, 2, 1);
       }
       this.seconds = 41;
@@ -292,15 +293,28 @@ class Emberforge {
       this.seconds = 12;
       this.score = 120;
     } else if (name === 'fracture') {
-      // Stress showcase: overloaded beams glowing red, crack, sparks, slow-mo on.
+      // Stress showcase: the wheel's weight overloaded the bridge — the
+      // right beam REALLY snapped (the same fracturePart the live game
+      // calls when a joint breaks) and is frozen mid-plunge toward the
+      // lava, while the left beam still glows red-hot at 97% stress.
+      // Slow-mo on.
       place('beam', 300, 480, 620, 480);
       place('beam', 620, 480, 980, 480);
       place('wheel', 640, 340, 640, 340);
-      for (const part of this.parts) {
-        if (part.body) {
-          part.body.plugin.stress = 0.92 + rng() * 0.2;
-          part.body.plugin.cracked = true;
-        }
+      const left = this.parts[0];
+      if (left && left.body) {
+        left.body.plugin.stress = 0.97;
+        left.body.plugin.cracked = true;
+      }
+      const right = this.parts[1];
+      if (right && right.body) {
+        right.body.plugin.stress = 1.15;
+        right.body.plugin.cracked = true;
+        fracturePart(this.engine, right);
+        // Freeze it mid-tumble: tilted and plunging toward the lava.
+        Body.setAngle(right.body, 0.5);
+        Body.setPosition(right.body, { x: 800, y: 508 });
+        this.brokenCount++;
       }
       this.maxStress = 0.97;
       this.slowMo = true;
@@ -308,9 +322,14 @@ class Emberforge {
       Body.setPosition(ingot, { x: 640, y: 240 });
       Body.setVelocity(ingot, { x: 0.5, y: 2 });
       this.ingots.push(ingot);
+      // Spark + debris bursts at the snap point and along the hot beam.
       for (let i = 0; i < 30; i++) {
-        this.particles.burst(620 + rng() * 120, 460 + rng() * 30, 2, 1.1);
+        this.particles.burst(760 + rng() * 100, 460 + rng() * 40, 2, 1.2);
       }
+      for (let i = 0; i < 15; i++) {
+        this.particles.burst(340 + rng() * 240, 470 + rng() * 20, 2, 1);
+      }
+      this.particles.smoke(800, 480, 8);
       this.seconds = 33;
       this.score = 640;
     } else if (name === 'result') {

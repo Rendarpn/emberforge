@@ -6,7 +6,9 @@ export class Particles {
     this.list = [];
   }
 
-  /** A burst of molten sparks at (x, y). */
+  /** A burst of molten sparks at (x, y). A quarter of the burst is solid
+   *  molten chips — tumbling iron shards with a glowing edge — so a
+   *  fracture throws visible debris, not just light. */
   burst(x, y, n = 26, power = 1) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -18,8 +20,24 @@ export class Particles {
         vy: Math.sin(a) * sp - 2,
         life: 0.5 + Math.random() * 0.7,
         max: 1.2,
-        size: 1.5 + Math.random() * 2.5,
+        size: 2 + Math.random() * 2.5,
         color: Math.random() < 0.5 ? '#ffb020' : '#ff7a00',
+      });
+    }
+    for (let i = 0; i < Math.max(2, Math.round(n / 4)); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (0.5 + Math.random() * 3) * power;
+      this.list.push({
+        kind: 'chip',
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 1.5,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.4,
+        life: 0.7 + Math.random() * 0.8,
+        max: 1.5,
+        size: 2.5 + Math.random() * 2.5,
+        color: '#4a3a28',
       });
     }
   }
@@ -62,6 +80,7 @@ export class Particles {
       p.x += p.vx;
       p.y += p.vy;
       if (p.kind === 'spark') p.vy += 0.12;
+      if (p.kind === 'chip') { p.vy += 0.18; p.rot += p.vr; }
       if (p.kind === 'smoke') { p.size += 0.25; p.vx *= 0.98; }
     }
     this.list = this.list.filter((p) => p.life > 0);
@@ -73,15 +92,36 @@ export class Particles {
       if (p.kind === 'smoke') {
         ctx.globalAlpha = a * 0.35;
         ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'chip') {
+        // Tumbling molten chip: dark iron shard with a glowing gold edge.
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        ctx.strokeStyle = '#ffb020';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        ctx.restore();
       } else {
         ctx.globalAlpha = a;
         ctx.fillStyle = p.color;
         ctx.shadowColor = '#ff7a00';
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        // Hot white-yellow core so sparks read at thumbnail size.
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffe9a8';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(1, p.size * 0.45), 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
     }
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;

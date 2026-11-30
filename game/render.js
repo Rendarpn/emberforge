@@ -40,22 +40,22 @@ export class Renderer {
     // Warm charcoal base, slightly lighter toward the middle so the arena
     // reads as a lit foundry hall instead of a black void.
     const g = ctx.createLinearGradient(0, 0, 0, this.h);
-    g.addColorStop(0, '#2a1d12');
-    g.addColorStop(0.35, '#241811');
-    g.addColorStop(0.55, '#1a1512');
-    g.addColorStop(1, '#120d0a');
+    g.addColorStop(0, '#3d2a18');
+    g.addColorStop(0.35, '#33220f');
+    g.addColorStop(0.55, '#251a12');
+    g.addColorStop(1, '#191009');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, this.w, this.h);
     // Broad ambient orange-gold glow filling the middle of the arena.
     const mg = ctx.createRadialGradient(640, 340, 40, 640, 340, 520);
-    mg.addColorStop(0, 'rgba(255,122,0,0.20)');
-    mg.addColorStop(0.55, 'rgba(255,122,0,0.08)');
+    mg.addColorStop(0, 'rgba(255,122,0,0.30)');
+    mg.addColorStop(0.55, 'rgba(255,122,0,0.13)');
     mg.addColorStop(1, 'rgba(255,122,0,0)');
     ctx.fillStyle = mg;
     ctx.fillRect(0, 0, this.w, this.h);
     // Heat rising off the lava: a warm wash over the lower middle.
     const lg = ctx.createRadialGradient(640, 600, 20, 640, 600, 430);
-    lg.addColorStop(0, 'rgba(255,122,0,0.22)');
+    lg.addColorStop(0, 'rgba(255,122,0,0.32)');
     lg.addColorStop(1, 'rgba(255,122,0,0)');
     ctx.fillStyle = lg;
     ctx.fillRect(140, 140, 1000, 580);
@@ -76,14 +76,62 @@ export class Renderer {
     ctx.lineTo(480, 340);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,176,32,0.38)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,176,32,0.55)';
+    ctx.lineWidth = 4;
     ctx.stroke();
     const ag = ctx.createRadialGradient(640, 200, 10, 640, 200, 260);
-    ag.addColorStop(0, 'rgba(255,122,0,0.28)');
+    ag.addColorStop(0, 'rgba(255,122,0,0.36)');
     ag.addColorStop(1, 'rgba(255,122,0,0)');
     ctx.fillStyle = ag;
     ctx.fillRect(430, 60, 420, 280);
+    // Furnace interior detail: glowing brick courses, grate bars and side
+    // crucibles inside the arch, so it reads as a built furnace, not a flat
+    // glow block. Clipped to the arch interior; kept clear of the centre
+    // focal point (the ingot hangs just below the arch base).
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(480, 340);
+    ctx.lineTo(480, 160);
+    ctx.quadraticCurveTo(480, 108, 640, 108);
+    ctx.quadraticCurveTo(800, 108, 800, 160);
+    ctx.lineTo(800, 340);
+    ctx.closePath();
+    ctx.clip();
+    // Brick courses with staggered joints.
+    ctx.strokeStyle = 'rgba(255,176,32,0.15)';
+    ctx.lineWidth = 1;
+    for (let y = 140; y < 340; y += 34) {
+      ctx.beginPath(); ctx.moveTo(480, y); ctx.lineTo(800, y); ctx.stroke();
+    }
+    for (let y = 140; y < 340; y += 34) {
+      const off = ((y / 34) % 2) * 36;
+      for (let x = 480 + off; x < 800; x += 72) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 34); ctx.stroke();
+      }
+    }
+    // Vertical grate bars with a hot edge.
+    for (const gx of [552, 640, 728]) {
+      ctx.fillStyle = '#170f0a';
+      ctx.fillRect(gx - 6, 150, 12, 150);
+      ctx.fillStyle = 'rgba(255,176,32,0.55)';
+      ctx.fillRect(gx + 4, 150, 2, 150);
+    }
+    // Side crucibles: dark iron pots with molten tops, flanking the centre.
+    for (const px of [520, 760]) {
+      ctx.fillStyle = '#241a10';
+      ctx.beginPath();
+      ctx.moveTo(px - 26, 288); ctx.lineTo(px + 26, 288);
+      ctx.lineTo(px + 18, 316); ctx.lineTo(px - 18, 316);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff7a00';
+      ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.ellipse(px, 288, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    // Glowing furnace floor line at the arch base.
+    ctx.fillStyle = 'rgba(255,176,32,0.5)';
+    ctx.fillRect(480, 336, 320, 3);
+    ctx.restore();
     // Furnace mouth: the glowing slot at the top of the arch.
     ctx.fillStyle = '#3a2a16';
     ctx.fillRect(560, 54, 160, 34);
@@ -131,7 +179,7 @@ export class Renderer {
     }
     // Furnace glow at the top centre.
     const fg = ctx.createRadialGradient(640, 60, 10, 640, 60, 320);
-    fg.addColorStop(0, 'rgba(255,122,0,0.5)');
+    fg.addColorStop(0, 'rgba(255,122,0,0.58)');
     fg.addColorStop(1, 'rgba(255,122,0,0)');
     ctx.fillStyle = fg;
     ctx.fillRect(340, 0, 600, 320);
@@ -157,18 +205,18 @@ export class Renderer {
     // middle never reads empty, even at 300px. Deterministic — the same
     // dots every frame and every staged shot.
     const erng = mulberry32(20261129);
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 40; i++) {
       const ex = 90 + erng() * 1100;
       const ey = 150 + erng() * 300;
       const es = 1.5 + erng() * 2;
       const ec = erng() < 0.55 ? '#ffb020' : erng() < 0.8 ? '#ff7a00' : '#e63b1f';
       ctx.fillStyle = ec;
-      ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 7;
+      ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 8;
       ctx.beginPath(); ctx.arc(ex, ey, es, 0, Math.PI * 2); ctx.fill();
     }
     ctx.shadowBlur = 0;
     // A few larger haloed embers as mid-field accents.
-    for (const [hx, hy, hr] of [[330, 260, 9], [950, 280, 9], [640, 420, 11], [180, 380, 8], [1100, 390, 8]]) {
+    for (const [hx, hy, hr] of [[330, 260, 9], [950, 280, 9], [640, 420, 11], [180, 380, 8], [1100, 390, 8], [260, 300, 8], [1020, 300, 8]]) {
       const hg = ctx.createRadialGradient(hx, hy, 1, hx, hy, hr);
       hg.addColorStop(0, 'rgba(255,176,32,0.9)');
       hg.addColorStop(0.4, 'rgba(255,122,0,0.35)');
@@ -216,6 +264,15 @@ export class Renderer {
     for (let y = 90; y < 700; y += 60) {
       ctx.beginPath(); ctx.arc(13, y, 3, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(1267, y, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    // Victory warmth: once the cast lands, the whole hall burns a little
+    // brighter so the result screen sits on a living foundry, not a dim one.
+    if (state.cast) {
+      const vg = ctx.createRadialGradient(640, 360, 60, 640, 360, 560);
+      vg.addColorStop(0, 'rgba(255,122,0,0.18)');
+      vg.addColorStop(1, 'rgba(255,122,0,0)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, this.w, this.h);
     }
   }
 
@@ -278,9 +335,9 @@ export class Renderer {
     if (!lava) return;
     const t = this.time;
     const g = ctx.createLinearGradient(0, lava.y - lava.h / 2, 0, lava.y + lava.h / 2);
-    g.addColorStop(0, '#ff7a00');
-    g.addColorStop(0.5, '#e63b1f');
-    g.addColorStop(1, '#8a1a08');
+    g.addColorStop(0, '#ff9a1f');
+    g.addColorStop(0.5, '#f04a17');
+    g.addColorStop(1, '#a02008');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(lava.x - lava.w / 2, lava.y + lava.h / 2);
@@ -291,13 +348,29 @@ export class Renderer {
     ctx.lineTo(lava.x + lava.w / 2, lava.y + lava.h / 2);
     ctx.closePath();
     ctx.fill();
+    // Hot crest line along the lava surface so the pool reads instantly.
+    ctx.strokeStyle = 'rgba(255,217,122,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= lava.w; x += 20) {
+      const px = lava.x - lava.w / 2 + x;
+      const py = lava.y - 6 - Math.sin(x * 0.05 + t * 3) * 5;
+      if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
     ctx.fillStyle = '#ffb020';
     ctx.shadowColor = '#ffb020'; ctx.shadowBlur = 18;
-    for (let x = 0; x < lava.w; x += 46) {
+    for (let x = 0; x < lava.w; x += 30) {
       const bx = lava.x - lava.w / 2 + x + Math.sin(t * 2 + x) * 4;
-      ctx.beginPath(); ctx.arc(bx, lava.y - 8 + Math.sin(t * 4 + x) * 2, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx, lava.y - 8 + Math.sin(t * 4 + x) * 2, 3.5, 0, Math.PI * 2); ctx.fill();
     }
     ctx.shadowBlur = 0;
+    // A few bigger glowing bubbles breaking the surface.
+    for (let x = 15; x < lava.w; x += 90) {
+      const bx = lava.x - lava.w / 2 + x;
+      ctx.fillStyle = 'rgba(255,217,122,0.9)';
+      ctx.beginPath(); ctx.arc(bx, lava.y - 10 + Math.sin(t * 3 + x) * 2, 5, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   drawMold(ctx, state) {
@@ -356,10 +429,10 @@ export class Renderer {
     ctx.fillRect(-len / 2, -7, len, 14);
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.fillRect(-len / 2, -7, len, 4);
-    ctx.fillStyle = '#ffb020';
-    ctx.fillRect(-len / 2, -7, len, 2);
+    ctx.fillStyle = '#ffd97a';
+    ctx.fillRect(-len / 2, -7, len, 3);
     for (let x = -len / 2 + 10; x < len / 2 - 6; x += 26) {
-      ctx.beginPath(); ctx.arc(x, 0, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, 0, 2.5, 0, Math.PI * 2); ctx.fill();
     }
     if (stress > 0.45) {
       const glow = Math.min(1, stress);
@@ -369,13 +442,34 @@ export class Renderer {
       ctx.beginPath(); ctx.moveTo(-len / 2 + 4, 0); ctx.lineTo(len / 2 - 4, 0); ctx.stroke();
       ctx.shadowBlur = 0;
       if (cracked || stress > 0.8) {
-        // Jagged glowing crack across the beam.
+        // Fracture starburst at the break point: a hot white-yellow core
+        // with a red halo, so the snap reads even at thumbnail size.
+        const fg = ctx.createRadialGradient(0, 0, 1, 0, 0, 30);
+        fg.addColorStop(0, 'rgba(255,217,122,0.95)');
+        fg.addColorStop(0.4, 'rgba(230,59,31,0.55)');
+        fg.addColorStop(1, 'rgba(230,59,31,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+        // Three jagged glowing cracks fanning out from the break point.
+        // Seeded on the stable body id so the pattern never flickers.
+        const crng = mulberry32((b.id || 1) * 7919 + 13);
         ctx.strokeStyle = '#ffd97a';
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, -7);
-        ctx.lineTo(-4, -2); ctx.lineTo(3, 2); ctx.lineTo(-2, 7);
-        ctx.stroke();
+        ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 8;
+        for (let c = 0; c < 3; c++) {
+          const cx0 = (crng() - 0.5) * 14;
+          const dir = c === 0 ? 1 : c === 1 ? -1 : (crng() < 0.5 ? 1 : -1);
+          ctx.beginPath();
+          ctx.moveTo(cx0, -7);
+          let px = cx0; let py = -7;
+          for (let s = 0; s < 3; s++) {
+            px += dir * (4 + crng() * 8) * (s % 2 ? -0.6 : 1);
+            py += 5 + crng() * 2;
+            ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
       }
     }
   }
@@ -421,19 +515,23 @@ export class Renderer {
       const pulse = 1 + Math.sin(this.time * 6) * 0.08;
       const g = ctx.createRadialGradient(
         ingot.position.x, ingot.position.y, 2,
-        ingot.position.x, ingot.position.y, r * 2.2 * pulse,
+        ingot.position.x, ingot.position.y, r * 3.0 * pulse,
       );
-      g.addColorStop(0, 'rgba(255,217,122,0.9)');
-      g.addColorStop(0.4, 'rgba(255,122,0,0.45)');
+      g.addColorStop(0, 'rgba(255,217,122,0.95)');
+      g.addColorStop(0.4, 'rgba(255,122,0,0.5)');
       g.addColorStop(1, 'rgba(255,122,0,0)');
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(ingot.position.x, ingot.position.y, r * 2.2 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ingot.position.x, ingot.position.y, r * 3.0 * pulse, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffb020';
-      ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 20;
+      ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 26;
       ctx.beginPath(); ctx.arc(ingot.position.x, ingot.position.y, r, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#ffd97a';
       ctx.beginPath(); ctx.arc(ingot.position.x - 5, ingot.position.y - 5, r * 0.45, 0, Math.PI * 2); ctx.fill();
+      // Thin hot ring around the ingot so it stays distinct against glow.
+      ctx.strokeStyle = 'rgba(255,217,122,0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ingot.position.x, ingot.position.y, r + 3, 0, Math.PI * 2); ctx.stroke();
     }
   }
 
